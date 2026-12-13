@@ -134,21 +134,31 @@ class _PathNodeState extends State<PathNode>
     // Locked nodes do not accept presses - the trail never sinks.
     final VoidCallback? tapHandler = locked ? null : widget.onTap;
 
-    Widget node = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: tapHandler == null
-          ? null
-          : (_) => setState(() => _down = true),
-      onTapUp: tapHandler == null ? null : (_) => setState(() => _down = false),
-      onTapCancel: tapHandler == null
-          ? null
-          : () => setState(() => _down = false),
-      onTap: tapHandler,
-      child: MouseRegion(
-        cursor: tapHandler != null
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        child: _nodeBox(size: size, base: base, lip: lip, icon: icon, iconColor: iconColor),
+    Widget node = Semantics(
+      button: !locked,
+      enabled: !locked,
+      label: widget.tooltip ??
+          switch (widget.state) {
+            PathNodeState.done => 'Completed lesson',
+            PathNodeState.current => 'Current lesson',
+            PathNodeState.locked => 'Locked lesson',
+          },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: tapHandler == null
+            ? null
+            : (_) => setState(() => _down = true),
+        onTapUp: tapHandler == null ? null : (_) => setState(() => _down = false),
+        onTapCancel: tapHandler == null
+            ? null
+            : () => setState(() => _down = false),
+        onTap: tapHandler,
+        child: MouseRegion(
+          cursor: tapHandler != null
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
+          child: _nodeBox(size: size, base: base, lip: lip, icon: icon, iconColor: iconColor),
+        ),
       ),
     );
 
@@ -318,23 +328,67 @@ class _StartBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(RitualShape.radiusChip),
-        border: Border.all(
-          color: color,
-          width: RitualShape.borderWidth,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(RitualShape.radiusChip),
+            border: Border.all(
+              color: color,
+              width: RitualShape.borderWidth,
+            ),
+            boxShadow: lipShadow(color.withValues(alpha: 0.35), depth: 2),
+          ),
+          child: Text(
+            'START',
+            style: AppText.label.copyWith(color: color, fontSize: 12),
+          ),
         ),
-        boxShadow: lipShadow(color.withValues(alpha: 0.35), depth: 2),
-      ),
-      child: Text(
-        'START',
-        style: AppText.label.copyWith(color: color, fontSize: 12),
-      ),
+        CustomPaint(
+          size: const Size(14, 7),
+          painter: _BubbleTailPainter(fill: Colors.white, border: color),
+        ),
+      ],
     );
   }
+}
+
+class _BubbleTailPainter extends CustomPainter {
+  _BubbleTailPainter({required this.fill, required this.border});
+
+  final Color fill;
+  final Color border;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Path triangle = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w / 2, h)
+      ..lineTo(w, 0)
+      ..close();
+    canvas.drawPath(triangle, Paint()..color = fill);
+    final Path edges = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w / 2, h)
+      ..lineTo(w, 0);
+    canvas.drawPath(
+      edges,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = RitualShape.borderWidth
+        ..strokeJoin = StrokeJoin.round
+        ..color = border,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BubbleTailPainter oldDelegate) =>
+      oldDelegate.fill != fill || oldDelegate.border != border;
 }
 
 /// The trail segment that runs behind the nodes: a single smooth S-curve
@@ -533,6 +587,8 @@ class _UnitProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double target = progress.clamp(0.0, 1.0);
+    final Color fill = complete ? RitualColors.amberTint : Colors.white;
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: SizedBox(
@@ -541,21 +597,24 @@ class _UnitProgressBar extends StatelessWidget {
           fit: StackFit.expand,
           children: <Widget>[
             ColoredBox(color: Colors.white.withValues(alpha: 0.32)),
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
-              duration: const Duration(milliseconds: 650),
-              curve: RitualMotion.standardCurve,
-              builder: (BuildContext context, double value, Widget? _) =>
-                  FractionallySizedBox(
+            if (prefersReducedMotion(context))
+              FractionallySizedBox(
                 alignment: Alignment.centerLeft,
-                widthFactor: value,
-                child: ColoredBox(
-                  color: complete
-                      ? RitualColors.amberTint
-                      : Colors.white,
+                widthFactor: target,
+                child: ColoredBox(color: fill),
+              )
+            else
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: target),
+                duration: const Duration(milliseconds: 650),
+                curve: RitualMotion.standardCurve,
+                builder: (BuildContext context, double value, Widget? _) =>
+                    FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: value,
+                  child: ColoredBox(color: fill),
                 ),
               ),
-            ),
           ],
         ),
       ),
