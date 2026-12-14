@@ -147,6 +147,7 @@ class _OptionTile extends StatelessWidget {
         curve: RitualMotion.spring,
         child: PressableCard(
           onTap: onTap,
+          selected: state == _TileState.selected,
           color: bg,
           radius: RitualShape.radius,
           depth: RitualShape.lipDepth,
@@ -156,7 +157,9 @@ class _OptionTile extends StatelessWidget {
           ),
           shadowColor: faded ? RitualColors.line : border,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          semanticLabel: option.text,
+          semanticLabel: option.arabic == null
+              ? option.text
+              : '${option.text}, ${option.arabic}',
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[

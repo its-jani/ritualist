@@ -274,6 +274,7 @@ class _PairTile extends StatelessWidget {
       curve: RitualMotion.spring,
       child: PressableCard(
         onTap: onTap,
+        selected: state == _PairState.selected,
         color: bg,
         radius: RitualShape.radius,
         depth: RitualShape.lipDepth,
@@ -283,7 +284,7 @@ class _PairTile extends StatelessWidget {
         ),
         shadowColor: state == _PairState.idle ? RitualColors.line : border,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        semanticLabel: text,
+        semanticLabel: arabic == null ? text : '$text, $arabic',
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 32),
           child: Column(

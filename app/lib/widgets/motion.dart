@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme.dart';
 
@@ -72,6 +73,7 @@ class PressableCard extends StatefulWidget {
     this.radius = RitualShape.radius,
     this.depth = RitualShape.lipDepth,
     this.enabled = true,
+    this.selected,
     this.semanticLabel,
   });
 
@@ -86,6 +88,9 @@ class PressableCard extends StatefulWidget {
   final double radius;
   final double depth;
   final bool enabled;
+
+  /// Tri-state screen-reader selection; null stays silent.
+  final bool? selected;
   final String? semanticLabel;
 
   @override
@@ -94,6 +99,7 @@ class PressableCard extends StatefulWidget {
 
 class _PressableCardState extends State<PressableCard> {
   bool _down = false;
+  bool _focused = false;
 
   bool get _interactive => widget.enabled && widget.onTap != null;
 
@@ -138,6 +144,17 @@ class _PressableCardState extends State<PressableCard> {
           ),
           child: widget.child,
         ),
+        if (_focused)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: RitualColors.bea, width: 3),
+                ),
+              ),
+            ),
+          ),
       ],
     );
 
@@ -150,24 +167,57 @@ class _PressableCardState extends State<PressableCard> {
       );
     }
 
-    card = Semantics(
-      button: true,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setDown(true),
-        onTapUp: (_) => _setDown(false),
-        onTapCancel: () => _setDown(false),
+    card = FocusableActionDetector(
+      // Fold focus semantics into the labelled button node below; a separate
+      // focus node would be announced as an unlabelled stop.
+      includeFocusSemantics: false,
+      onShowFocusHighlight: (bool value) => setState(() => _focused = value),
+      shortcuts: activationKeys,
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (ActivateIntent intent) {
+            widget.onTap?.call();
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        container: true,
+        button: true,
+        focusable: true,
+        focused: _focused,
+        enabled: widget.enabled,
+        selected: widget.selected,
+        label: widget.semanticLabel,
         onTap: widget.onTap,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: card,
+        // The label is the caller's full description; merging the visual
+        // Text children too would announce every tile twice.
+        excludeSemantics: widget.semanticLabel != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTapDown: (_) => _setDown(true),
+          onTapUp: (_) => _setDown(false),
+          onTapCancel: () => _setDown(false),
+          onTap: widget.onTap,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: card,
+          ),
         ),
       ),
     );
     return card;
   }
 }
+
+/// Enter/Space activate any custom press surface, matching Material buttons.
+const Map<ShortcutActivator, Intent> activationKeys =
+    <ShortcutActivator, Intent>{
+  SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+  SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+  SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+};
 
 /// A one-shot entrance: fades in while popping from [beginScale].
 ///

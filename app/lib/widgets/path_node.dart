@@ -51,6 +51,7 @@ class _PathNodeState extends State<PathNode>
     with SingleTickerProviderStateMixin {
   AnimationController? _pulse;
   bool _down = false;
+  bool _focused = false;
 
   /// Canonical Duolingo breathing: the node face itself scales
   /// 1.0 -> 1.05 with the pulse while an outer halo ring expands and fades.
@@ -134,30 +135,57 @@ class _PathNodeState extends State<PathNode>
     // Locked nodes do not accept presses - the trail never sinks.
     final VoidCallback? tapHandler = locked ? null : widget.onTap;
 
-    Widget node = Semantics(
-      button: !locked,
-      enabled: !locked,
-      label: widget.tooltip ??
-          switch (widget.state) {
-            PathNodeState.done => 'Completed lesson',
-            PathNodeState.current => 'Current lesson',
-            PathNodeState.locked => 'Locked lesson',
+    Widget node = FocusableActionDetector(
+      enabled: tapHandler != null,
+      includeFocusSemantics: false,
+      onShowFocusHighlight: (bool value) => setState(() => _focused = value),
+      shortcuts: activationKeys,
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (ActivateIntent intent) {
+            tapHandler?.call();
+            return null;
           },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: tapHandler == null
-            ? null
-            : (_) => setState(() => _down = true),
-        onTapUp: tapHandler == null ? null : (_) => setState(() => _down = false),
-        onTapCancel: tapHandler == null
-            ? null
-            : () => setState(() => _down = false),
+        ),
+      },
+      child: Semantics(
+        container: true,
+        button: !locked,
+        focusable: tapHandler != null,
+        focused: _focused,
+        enabled: !locked,
+        label: widget.tooltip ??
+            switch (widget.state) {
+              PathNodeState.done => 'Completed lesson',
+              PathNodeState.current => 'Current lesson',
+              PathNodeState.locked => 'Locked lesson',
+            },
         onTap: tapHandler,
-        child: MouseRegion(
-          cursor: tapHandler != null
-              ? SystemMouseCursors.click
-              : SystemMouseCursors.basic,
-          child: _nodeBox(size: size, base: base, lip: lip, icon: icon, iconColor: iconColor),
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTapDown: tapHandler == null
+              ? null
+              : (_) => setState(() => _down = true),
+          onTapUp:
+              tapHandler == null ? null : (_) => setState(() => _down = false),
+          onTapCancel: tapHandler == null
+              ? null
+              : () => setState(() => _down = false),
+          onTap: tapHandler,
+          child: MouseRegion(
+            cursor: tapHandler != null
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.basic,
+            child: _nodeBox(
+              size: size,
+              base: base,
+              lip: lip,
+              icon: icon,
+              iconColor: iconColor,
+            ),
+          ),
         ),
       ),
     );
@@ -270,6 +298,15 @@ class _PathNodeState extends State<PathNode>
         alignment: Alignment.center,
         children: <Widget>[
           if (_isCurrent) _Halo(pulse: _ensurePulse(), color: base, size: size),
+          if (_focused)
+            Container(
+              width: size + 10,
+              height: size + 10,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: RitualColors.bea, width: 3),
+              ),
+            ),
           face,
         ],
       ),

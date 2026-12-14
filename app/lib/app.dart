@@ -237,7 +237,7 @@ class _BottomBar extends StatelessWidget {
   }
 }
 
-class _BarButton extends StatelessWidget {
+class _BarButton extends StatefulWidget {
   const _BarButton({
     required this.icon,
     required this.outlineIcon,
@@ -253,58 +253,116 @@ class _BarButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_BarButton> createState() => _BarButtonState();
+}
+
+class _BarButtonState extends State<_BarButton> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    final Color color = selected ? RitualColors.jade : RitualColors.faint;
+    final Color color =
+        widget.selected ? RitualColors.jade : RitualColors.faint;
     return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: Center(
-            // The selected tab wears a tinted pill that fades in rather than
-            // snapping; the icon lifts slightly and gains weight. Both are
-            // implicit animations - no controller to keep alive.
-            child: AnimatedContainer(
-              duration: RitualMotion.standard,
-              curve: RitualMotion.standardCurve,
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
-              decoration: BoxDecoration(
-                color: selected ? RitualColors.jadeTint : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  AnimatedScale(
-                    duration: RitualMotion.standard,
-                    curve: RitualMotion.pop,
-                    scale: selected ? 1.1 : 1,
-                    child: AnimatedSwitcher(
-                      duration: RitualMotion.fast,
-                      child: Icon(
-                        selected ? icon : outlineIcon,
-                        key: ValueKey<bool>(selected),
-                        color: color,
-                        size: 25,
+      child: FocusableActionDetector(
+        includeFocusSemantics: false,
+        onShowFocusHighlight: (bool value) => setState(() => _focused = value),
+        shortcuts: activationKeys,
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (ActivateIntent intent) {
+              widget.onTap();
+              return null;
+            },
+          ),
+        },
+        child: Semantics(
+          container: true,
+          button: true,
+          focusable: true,
+          focused: _focused,
+          selected: widget.selected,
+          label: widget.label,
+          onTap: widget.onTap,
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: widget.onTap,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Center(
+                // The selected tab wears a tinted pill that fades in rather
+                // than snapping; the icon lifts slightly and gains weight.
+                // Both are implicit animations - no controller to keep alive.
+                child: Stack(
+                  children: <Widget>[
+                    AnimatedContainer(
+                      duration: RitualMotion.standard,
+                      curve: RitualMotion.standardCurve,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: widget.selected
+                            ? RitualColors.jadeTint
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          AnimatedScale(
+                            duration: RitualMotion.standard,
+                            curve: RitualMotion.pop,
+                            scale: widget.selected ? 1.1 : 1,
+                            child: AnimatedSwitcher(
+                              duration: RitualMotion.fast,
+                              child: Icon(
+                                widget.selected
+                                    ? widget.icon
+                                    : widget.outlineIcon,
+                                key: ValueKey<bool>(widget.selected),
+                                color: color,
+                                size: 25,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          AnimatedDefaultTextStyle(
+                            duration: RitualMotion.standard,
+                            curve: RitualMotion.standardCurve,
+                            style: AppText.label.copyWith(
+                              fontSize: 11.5,
+                              color: color,
+                              letterSpacing: 0.4,
+                              fontWeight: widget.selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                            ),
+                            child: Text(widget.label),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  AnimatedDefaultTextStyle(
-                    duration: RitualMotion.standard,
-                    curve: RitualMotion.standardCurve,
-                    style: AppText.label.copyWith(
-                      fontSize: 11.5,
-                      color: color,
-                      letterSpacing: 0.4,
-                      fontWeight:
-                          selected ? FontWeight.w800 : FontWeight.w600,
-                    ),
-                    child: Text(label),
-                  ),
-                ],
+                    if (_focused)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: RitualColors.bea,
+                                width: 3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

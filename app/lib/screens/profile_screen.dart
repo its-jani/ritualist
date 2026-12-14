@@ -3,6 +3,7 @@ import 'package:ritualist_engine/ritualist_engine.dart';
 
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../widgets/motion.dart';
 import '../widgets/primary_button.dart';
 
 /// Profile tab: streak/XP stats, daily-goal picker, course progress, module
@@ -291,47 +292,38 @@ class _GoalChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PressableCard(
       onTap: onTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? RitualColors.jade : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? RitualColors.jadeLip : RitualColors.line,
-              width: 2,
-            ),
-            boxShadow: lipShadow(
-              selected ? RitualColors.jadeLip : RitualColors.line,
-              depth: 3,
+      selected: selected,
+      semanticLabel: '$xp XP, $label',
+      color: selected ? RitualColors.jade : Colors.white,
+      radius: 14,
+      depth: 3,
+      border: Border.all(
+        color: selected ? RitualColors.jadeLip : RitualColors.line,
+        width: 2,
+      ),
+      shadowColor: selected ? RitualColors.jadeLip : RitualColors.line,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Column(
+        children: <Widget>[
+          Text(
+            '$xp XP',
+            style: AppText.button.copyWith(
+              fontSize: 15,
+              color: selected ? Colors.white : RitualColors.ink,
             ),
           ),
-          child: Column(
-            children: <Widget>[
-              Text(
-                '$xp XP',
-                style: AppText.button.copyWith(
-                  fontSize: 15,
-                  color: selected ? Colors.white : RitualColors.ink,
-                ),
-              ),
-              Text(
-                label,
-                style: AppText.caption.copyWith(
-                  fontSize: 12,
-                  color: selected
-                      ? Colors.white.withValues(alpha: 0.85)
-                      : RitualColors.subInk,
-                ),
-              ),
-            ],
+          Text(
+            label,
+            style: AppText.caption.copyWith(
+              fontSize: 12,
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.85)
+                  : RitualColors.subInk,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

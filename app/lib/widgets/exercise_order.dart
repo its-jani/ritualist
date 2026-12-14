@@ -145,7 +145,8 @@ class _SlotTile extends StatelessWidget {
           ? RitualColors.jadeLip.withValues(alpha: 0.55)
           : border,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      semanticLabel: 'Step $number: ${option.text}',
+      semanticLabel: 'Step $number: ${option.text}'
+          '${option.arabic == null ? '' : ', ${option.arabic}'}',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -217,7 +218,9 @@ class _PoolTile extends StatelessWidget {
         width: RitualShape.borderWidth,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      semanticLabel: option.text,
+      semanticLabel: option.arabic == null
+          ? option.text
+          : '${option.text}, ${option.arabic}',
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
         child: _StepText(option: option),
