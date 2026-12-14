@@ -136,14 +136,25 @@ class _OptionTile extends StatelessWidget {
     final bool faded = state == _TileState.faded;
     final bool graded =
         state == _TileState.correct || state == _TileState.wrong;
+    final bool reduceMotion = prefersReducedMotion(context);
+    final Duration gradeDuration =
+        reduceMotion ? Duration.zero : RitualMotion.fast;
+    final String baseLabel = option.arabic == null
+        ? option.text
+        : '${option.text}, ${option.arabic}';
+    final String stateLabel = switch (state) {
+      _TileState.correct => ', correct',
+      _TileState.wrong => ', incorrect',
+      _ => '',
+    };
 
     return AnimatedOpacity(
-      duration: RitualMotion.fast,
+      duration: gradeDuration,
       opacity: faded ? RitualShape.lockedOpacity : 1,
       child: AnimatedScale(
         // A tiny pop on grading: enough to feel like a stamped result.
-        scale: graded ? 1.015 : 1,
-        duration: RitualMotion.fast,
+        scale: graded && !reduceMotion ? 1.015 : 1,
+        duration: gradeDuration,
         curve: RitualMotion.spring,
         child: PressableCard(
           onTap: onTap,
@@ -157,9 +168,7 @@ class _OptionTile extends StatelessWidget {
           ),
           shadowColor: faded ? RitualColors.line : border,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          semanticLabel: option.arabic == null
-              ? option.text
-              : '${option.text}, ${option.arabic}',
+          semanticLabel: '$baseLabel$stateLabel',
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
@@ -188,7 +197,7 @@ class _OptionTile extends StatelessWidget {
                 ),
               ),
               AnimatedSwitcher(
-                duration: RitualMotion.fast,
+                duration: gradeDuration,
                 switchInCurve: RitualMotion.spring,
                 switchOutCurve: Curves.easeIn,
                 transitionBuilder:
@@ -228,7 +237,8 @@ class _KeyCap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: RitualMotion.fast,
+      duration:
+          prefersReducedMotion(context) ? Duration.zero : RitualMotion.fast,
       curve: RitualMotion.spring,
       width: 26,
       height: 26,

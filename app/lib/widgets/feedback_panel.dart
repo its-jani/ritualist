@@ -54,101 +54,106 @@ class FeedbackPanel extends StatelessWidget {
         ? 'Keep the run going.'
         : 'The correct answer is highlighted above.';
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: tint,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(RitualShape.radius + 8),
+    return Semantics(
+      // Announce the verdict as soon as the sheet replaces the Check button.
+      container: true,
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: tint,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(RitualShape.radius + 8),
+          ),
+          // 3px saturated top rule - the canonical Duolingo feedback sheet edge.
+          border: Border(top: BorderSide(color: ink, width: 3)),
         ),
-        // 3px saturated top rule - the canonical Duolingo feedback sheet edge.
-        border: Border(top: BorderSide(color: ink, width: 3)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          PopIn(
-                            beginScale: 0.3,
-                            beginOffset: Offset.zero,
-                            curve: RitualMotion.spring,
-                            duration: const Duration(milliseconds: 340),
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: ink,
-                                  width: RitualShape.borderWidth + 0.5,
-                                ),
-                              ),
-                              child: Icon(icon, color: ink, size: 26),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  title,
-                                  style: AppText.title.copyWith(color: ink),
-                                ),
-                                Text(
-                                  subtitle,
-                                  style: AppText.caption.copyWith(
-                                    color: ink.withValues(alpha: 0.85),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            PopIn(
+                              beginScale: 0.3,
+                              beginOffset: Offset.zero,
+                              curve: RitualMotion.spring,
+                              duration: const Duration(milliseconds: 340),
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: ink,
+                                    width: RitualShape.borderWidth + 0.5,
                                   ),
                                 ),
-                              ],
+                                child: Icon(icon, color: ink, size: 26),
+                              ),
                             ),
-                          ),
-                          if (feedback.heartLost) const _HeartLostBadge(),
-                        ],
-                      ),
-                      if (!correct) ...<Widget>[
-                        const SizedBox(height: 14),
-                        _SolutionBox(solution: feedback.solution ?? ''),
-                      ],
-                      if (feedback.explanation != null &&
-                          feedback.explanation!.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 12),
-                        _TipCallout(
-                          text: feedback.explanation!,
-                          label:
-                              correct ? 'WHY IT IS RIGHT' : 'WHY',
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    title,
+                                    style: AppText.title.copyWith(color: ink),
+                                  ),
+                                  Text(
+                                    subtitle,
+                                    style: AppText.caption.copyWith(
+                                      color: ink.withValues(alpha: 0.85),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (feedback.heartLost) const _HeartLostBadge(),
+                          ],
                         ),
+                        if (!correct) ...<Widget>[
+                          const SizedBox(height: 14),
+                          _SolutionBox(solution: feedback.solution ?? ''),
+                        ],
+                        if (feedback.explanation != null &&
+                            feedback.explanation!.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 12),
+                          _TipCallout(
+                            text: feedback.explanation!,
+                            label:
+                                correct ? 'WHY IT IS RIGHT' : 'WHY',
+                          ),
+                        ],
+                        if (feedback.source != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          _SourcePill(source: feedback.source!),
+                        ],
                       ],
-                      if (feedback.source != null) ...<Widget>[
-                        const SizedBox(height: 12),
-                        _SourcePill(source: feedback.source!),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              RitualButton(
-                label: continueLabel ?? (correct ? 'Continue' : 'Got it'),
-                onPressed: onContinue,
-                variant: correct
-                    ? RitualButtonVariant.primary
-                    : RitualButtonVariant.danger,
-              ),
-            ],
+                const SizedBox(height: 14),
+                RitualButton(
+                  label: continueLabel ?? (correct ? 'Continue' : 'Got it'),
+                  onPressed: onContinue,
+                  variant: correct
+                      ? RitualButtonVariant.primary
+                      : RitualButtonVariant.danger,
+                ),
+              ],
+            ),
           ),
         ),
       ),

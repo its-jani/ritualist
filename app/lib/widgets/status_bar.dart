@@ -35,6 +35,9 @@ class StatusBar extends StatelessWidget {
           leading: StreakFlame(streak: streak, size: 24),
           text: '$streak',
           textColor: streak > 0 ? RitualColors.amberLip : RitualColors.faint,
+          semanticLabel: streak == 0
+              ? 'No active streak'
+              : '$streak-day streak',
         ),
         const Spacer(),
         _StatChip(
@@ -45,6 +48,9 @@ class StatusBar extends StatelessWidget {
           ),
           text: '$hearts',
           textColor: RitualColors.roseInk,
+          semanticLabel: hearts == 0
+              ? 'No hearts left'
+              : '$hearts heart${hearts == 1 ? '' : 's'}',
         ),
         const SizedBox(width: 14),
         _XpChip(
@@ -63,33 +69,40 @@ class _StatChip extends StatelessWidget {
     required this.leading,
     required this.text,
     required this.textColor,
+    required this.semanticLabel,
   });
 
   final Widget leading;
   final String text;
   final Color textColor;
+  final String semanticLabel;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        leading,
-        const SizedBox(width: 4),
-        AnimatedSwitcher(
-          duration: RitualMotion.standard,
-          transitionBuilder: (Widget child, Animation<double> animation) =>
-              ScaleTransition(
-            scale: animation.drive(Tween<double>(begin: 1.4, end: 1)),
-            child: FadeTransition(opacity: animation, child: child),
+    return Semantics(
+      container: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          leading,
+          const SizedBox(width: 4),
+          AnimatedSwitcher(
+            duration: RitualMotion.standard,
+            transitionBuilder: (Widget child, Animation<double> animation) =>
+                ScaleTransition(
+              scale: animation.drive(Tween<double>(begin: 1.4, end: 1)),
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+            child: Text(
+              text,
+              key: ValueKey<String>(text),
+              style: AppText.button.copyWith(color: textColor, fontSize: 17),
+            ),
           ),
-          child: Text(
-            text,
-            key: ValueKey<String>(text),
-            style: AppText.button.copyWith(color: textColor, fontSize: 17),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -109,58 +122,69 @@ class _XpChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        SizedBox(
-          width: 26,
-          height: 26,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
-                duration: const Duration(milliseconds: 700),
-                curve: RitualMotion.standardCurve,
-                builder: (BuildContext context, double value, Widget? _) =>
-                    SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: value,
-                    strokeWidth: 2.6,
-                    strokeCap: StrokeCap.round,
-                    backgroundColor: RitualColors.line,
-                    color: reached ? RitualColors.amber : RitualColors.jade,
+    return Semantics(
+      container: true,
+      label: reached
+          ? 'Daily goal reached, $xpToday of $goalXp XP'
+          : 'Daily goal, $xpToday of $goalXp XP',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          SizedBox(
+            width: 26,
+            height: 26,
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    begin: 0,
+                    end: progress.clamp(0.0, 1.0),
+                  ),
+                  duration: const Duration(milliseconds: 700),
+                  curve: RitualMotion.standardCurve,
+                  builder: (BuildContext context, double value, Widget? _) =>
+                      SizedBox.expand(
+                    child: CircularProgressIndicator(
+                      value: value,
+                      strokeWidth: 2.6,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: RitualColors.line,
+                      color: reached ? RitualColors.amber : RitualColors.jade,
+                    ),
                   ),
                 ),
-              ),
-              AnimatedSwitcher(
-                duration: RitualMotion.standard,
-                transitionBuilder:
-                    (Widget child, Animation<double> animation) =>
-                        ScaleTransition(
-                  scale: animation.drive(Tween<double>(begin: 0.4, end: 1)),
-                  child: child,
+                AnimatedSwitcher(
+                  duration: RitualMotion.standard,
+                  transitionBuilder:
+                      (Widget child, Animation<double> animation) =>
+                          ScaleTransition(
+                    scale: animation.drive(Tween<double>(begin: 0.4, end: 1)),
+                    child: child,
+                  ),
+                  child: Icon(
+                    reached ? Icons.check_rounded : Icons.bolt_rounded,
+                    key: ValueKey<bool>(reached),
+                    size: 16,
+                    color:
+                        reached ? RitualColors.amberLip : RitualColors.faint,
+                  ),
                 ),
-                child: Icon(
-                  reached ? Icons.check_rounded : Icons.bolt_rounded,
-                  key: ValueKey<bool>(reached),
-                  size: 16,
-                  color: reached ? RitualColors.amberLip : RitualColors.faint,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          '$xpToday',
-          style: AppText.button.copyWith(
-            color: reached ? RitualColors.amberLip : RitualColors.subInk,
-            fontSize: 17,
+          const SizedBox(width: 6),
+          Text(
+            '$xpToday',
+            style: AppText.button.copyWith(
+              color: reached ? RitualColors.amberLip : RitualColors.subInk,
+              fontSize: 17,
+            ),
           ),
-        ),
-        Text('/$goalXp', style: AppText.caption),
-      ],
+          Text('/$goalXp', style: AppText.caption),
+        ],
+      ),
     );
   }
 }

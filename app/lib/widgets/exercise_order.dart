@@ -58,7 +58,9 @@ class OrderView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         AnimatedSize(
-          duration: RitualMotion.standard,
+          duration: prefersReducedMotion(context)
+              ? Duration.zero
+              : RitualMotion.standard,
           curve: RitualMotion.standardCurve,
           alignment: Alignment.topCenter,
           child: Column(
@@ -146,7 +148,12 @@ class _SlotTile extends StatelessWidget {
           : border,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       semanticLabel: 'Step $number: ${option.text}'
-          '${option.arabic == null ? '' : ', ${option.arabic}'}',
+          '${option.arabic == null ? '' : ', ${option.arabic}'}'
+          '${switch (graded) {
+        _SlotGrade.correct => ', correct',
+        _SlotGrade.wrong => ', incorrect',
+        _SlotGrade.none => '',
+      }}',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -238,7 +245,8 @@ class _NumberBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: RitualMotion.fast,
+      duration:
+          prefersReducedMotion(context) ? Duration.zero : RitualMotion.fast,
       curve: RitualMotion.spring,
       width: 24,
       height: 24,

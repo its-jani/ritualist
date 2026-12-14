@@ -47,6 +47,7 @@ class RitualButton extends StatefulWidget {
 
 class _RitualButtonState extends State<RitualButton> {
   bool _down = false;
+  bool _focused = false;
 
   bool get _enabled => widget.onPressed != null;
 
@@ -143,35 +144,79 @@ class _RitualButtonState extends State<RitualButton> {
       ),
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: _enabled ? (_) => setState(() => _down = true) : null,
-      onTapUp: _enabled ? (_) => setState(() => _down = false) : null,
-      onTapCancel: _enabled ? () => setState(() => _down = false) : null,
-      onTap: widget.onPressed,
-      child: MouseRegion(
-        cursor: _enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        child: SizedBox(
-          width: widget.expand ? double.infinity : null,
-          height: height + lipDepth,
-          child: Stack(
-            children: <Widget>[
-              Positioned(
-                left: 0,
-                right: 0,
-                top: lipDepth,
-                height: height,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: resolvedLip,
-                    borderRadius: BorderRadius.circular(RitualShape.radius),
+    return FocusableActionDetector(
+      enabled: _enabled,
+      includeFocusSemantics: false,
+      onShowFocusHighlight: (bool value) => setState(() => _focused = value),
+      shortcuts: activationKeys,
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (ActivateIntent intent) {
+            widget.onPressed?.call();
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        container: true,
+        button: true,
+        enabled: _enabled,
+        focusable: _enabled,
+        focused: _focused,
+        label: widget.label,
+        onTap: widget.onPressed,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTapDown: _enabled ? (_) => setState(() => _down = true) : null,
+          onTapUp: _enabled ? (_) => setState(() => _down = false) : null,
+          onTapCancel: _enabled ? () => setState(() => _down = false) : null,
+          onTap: widget.onPressed,
+          child: MouseRegion(
+            cursor: _enabled
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.basic,
+            child: SizedBox(
+              width: widget.expand ? double.infinity : null,
+              height: height + lipDepth,
+              child: Stack(
+                children: <Widget>[
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: lipDepth,
+                    height: height,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: resolvedLip,
+                        borderRadius: BorderRadius.circular(RitualShape.radius),
+                      ),
+                    ),
                   ),
-                ),
+                  surface,
+                  if (_focused)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: height,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius:
+                                BorderRadius.circular(RitualShape.radius),
+                            border: Border.all(
+                              color: RitualColors.bea,
+                              width: 3,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              surface,
-            ],
+            ),
           ),
         ),
       ),

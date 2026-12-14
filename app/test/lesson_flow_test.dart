@@ -135,6 +135,7 @@ void main() {
     await _frames(tester, count: 6);
 
     expect(find.text('Pick the right one'), findsOneWidget);
+    expect(find.bySemanticsLabel('Lesson progress'), findsOneWidget);
 
     // A correct pick: the tile grades green, the panel praises, the "why"
     // callout and the citation pill are both present.

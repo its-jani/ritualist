@@ -436,24 +436,15 @@ class _ProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double target = value.clamp(0.0, 1.0);
-    return Container(
-      height: 16,
-      decoration: BoxDecoration(
-        color: RitualColors.line,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0, end: target),
-        duration: const Duration(milliseconds: 420),
-        curve: RitualMotion.standardCurve,
-        builder: (BuildContext context, double widthFactor, Widget? _) =>
-            FractionallySizedBox(
+    final bool reduceMotion = prefersReducedMotion(context);
+
+    // Owl Green fill with the top-gloss strip: canonical Duolingo progress
+    // bar anatomy.
+    Widget fill(double widthFactor) => FractionallySizedBox(
           alignment: Alignment.centerLeft,
           widthFactor: widthFactor,
           child: Container(
             decoration: BoxDecoration(
-              // Owl Green fill with the top-gloss strip: canonical Duolingo
-              // progress bar anatomy.
               color: RitualColors.jade,
               borderRadius: BorderRadius.circular(8),
             ),
@@ -469,7 +460,32 @@ class _ProgressBar extends StatelessWidget {
               ),
             ),
           ),
+        );
+
+    return Semantics(
+      container: true,
+      label: 'Lesson progress',
+      value: '${(target * 100).round()}%',
+      excludeSemantics: true,
+      child: Container(
+        height: 16,
+        decoration: BoxDecoration(
+          color: RitualColors.line,
+          borderRadius: BorderRadius.circular(8),
         ),
+        child: reduceMotion
+            ? fill(target)
+            : TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: target),
+                duration: const Duration(milliseconds: 420),
+                curve: RitualMotion.standardCurve,
+                builder: (
+                  BuildContext context,
+                  double widthFactor,
+                  Widget? _,
+                ) =>
+                    fill(widthFactor),
+              ),
       ),
     );
   }
@@ -484,30 +500,35 @@ class _ComboChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: RitualColors.amberTint,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: RitualColors.amber, width: 1.5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const Icon(
-            Icons.local_fire_department_rounded,
-            size: 15,
-            color: RitualColors.amberLip,
-          ),
-          const SizedBox(width: 3),
-          Text(
-            'x$combo',
-            style: AppText.button.copyWith(
-              fontSize: 13,
+    return Semantics(
+      container: true,
+      label: '$combo correct in a row',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(
+          color: RitualColors.amberTint,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: RitualColors.amber, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(
+              Icons.local_fire_department_rounded,
+              size: 15,
               color: RitualColors.amberLip,
             ),
-          ),
-        ],
+            const SizedBox(width: 3),
+            Text(
+              'x$combo',
+              style: AppText.button.copyWith(
+                fontSize: 13,
+                color: RitualColors.amberLip,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -558,62 +579,71 @@ class _HeartCounterState extends State<_HeartCounter>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 34,
-      child: AnimatedBuilder(
-        animation: _shake,
-        builder: (BuildContext context, Widget? child) {
-          final double t = _shake.value;
-          final bool animating = t > 0 && t < 1;
-          final double dx =
-              animating ? math.sin(t * math.pi * 4) * 4 * (1 - t) : 0;
-          return Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.centerRight,
-            children: <Widget>[
-              Transform.translate(offset: Offset(dx, 0), child: child),
-              if (animating)
-                Positioned(
-                  top: -8 - 12 * t,
-                  right: 0,
-                  child: Opacity(
-                    opacity: 1 - t,
-                    child: Text(
-                      '-1',
-                      style: AppText.button.copyWith(
-                        fontSize: 14,
-                        color: RitualColors.roseInk,
+    final bool reduceMotion = prefersReducedMotion(context);
+    return Semantics(
+      container: true,
+      label: widget.hearts == 1 ? '1 heart' : '${widget.hearts} hearts',
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 34,
+        child: AnimatedBuilder(
+          animation: _shake,
+          builder: (BuildContext context, Widget? child) {
+            final double t = _shake.value;
+            final bool animating = t > 0 && t < 1;
+            final double dx =
+                animating ? math.sin(t * math.pi * 4) * 4 * (1 - t) : 0;
+            return Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.centerRight,
+              children: <Widget>[
+                Transform.translate(offset: Offset(dx, 0), child: child),
+                if (animating)
+                  Positioned(
+                    top: -8 - 12 * t,
+                    right: 0,
+                    child: Opacity(
+                      opacity: 1 - t,
+                      child: Text(
+                        '-1',
+                        style: AppText.button.copyWith(
+                          fontSize: 14,
+                          color: RitualColors.roseInk,
+                        ),
                       ),
                     ),
                   ),
+              ],
+            );
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(
+                Icons.favorite_rounded,
+                color: RitualColors.rose,
+                size: 22,
+              ),
+              const SizedBox(width: 4),
+              AnimatedSwitcher(
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                transitionBuilder:
+                    (Widget child, Animation<double> animation) =>
+                        ScaleTransition(
+                  scale: animation.drive(Tween<double>(begin: 1.5, end: 1)),
+                  child: child,
                 ),
+                child: Text(
+                  '${widget.hearts}',
+                  key: ValueKey<int>(widget.hearts),
+                  style: AppText.button
+                      .copyWith(color: RitualColors.roseInk, fontSize: 17),
+                ),
+              ),
             ],
-          );
-        },
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Icon(
-              Icons.favorite_rounded,
-              color: RitualColors.rose,
-              size: 22,
-            ),
-            const SizedBox(width: 4),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              transitionBuilder: (Widget child, Animation<double> animation) =>
-                  ScaleTransition(
-                scale: animation.drive(Tween<double>(begin: 1.5, end: 1)),
-                child: child,
-              ),
-              child: Text(
-                '${widget.hearts}',
-                key: ValueKey<int>(widget.hearts),
-                style: AppText.button
-                    .copyWith(color: RitualColors.roseInk, fontSize: 17),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

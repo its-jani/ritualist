@@ -196,35 +196,42 @@ class _MatchStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool started = matched > 0;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        Icon(
-          started ? Icons.check_circle_rounded : Icons.touch_app_rounded,
-          size: 16,
-          color: started ? RitualColors.correctInk : RitualColors.subInk,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          '$matched of $total matched',
-          style: AppText.caption.copyWith(
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: '$matched of $total matched'
+          '${missed > 0 ? ', $missed wrong' : ''}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Icon(
+            started ? Icons.check_circle_rounded : Icons.touch_app_rounded,
+            size: 16,
             color: started ? RitualColors.correctInk : RitualColors.subInk,
           ),
-        ),
-        if (missed > 0) ...<Widget>[
-          const SizedBox(width: 12),
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 15,
-            color: RitualColors.roseInk,
-          ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Text(
-            '$missed wrong',
-            style: AppText.caption.copyWith(color: RitualColors.roseInk),
+            '$matched of $total matched',
+            style: AppText.caption.copyWith(
+              color: started ? RitualColors.correctInk : RitualColors.subInk,
+            ),
           ),
+          if (missed > 0) ...<Widget>[
+            const SizedBox(width: 12),
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 15,
+              color: RitualColors.roseInk,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              '$missed wrong',
+              style: AppText.caption.copyWith(color: RitualColors.roseInk),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -261,6 +268,8 @@ class _PairTile extends StatelessWidget {
     };
     final bool matched = state == _PairState.matched;
     final bool wrong = state == _PairState.wrong;
+    final bool reduceMotion = prefersReducedMotion(context);
+    final String label = arabic == null ? text : '$text, $arabic';
     final TextStyle textStyle = AppText.body.copyWith(
       fontSize: 15,
       color: matched ? RitualColors.correctInk : RitualColors.ink,
@@ -269,8 +278,8 @@ class _PairTile extends StatelessWidget {
     return AnimatedScale(
       // Wrong pairs flinch; matched pairs settle with a tiny lift. Both
       // ride the spring curve so the grading feels stamped, not faded.
-      scale: wrong ? 0.965 : (matched ? 1.02 : 1),
-      duration: RitualMotion.fast,
+      scale: reduceMotion ? 1 : (wrong ? 0.965 : (matched ? 1.02 : 1)),
+      duration: reduceMotion ? Duration.zero : RitualMotion.fast,
       curve: RitualMotion.spring,
       child: PressableCard(
         onTap: onTap,
@@ -284,7 +293,8 @@ class _PairTile extends StatelessWidget {
         ),
         shadowColor: state == _PairState.idle ? RitualColors.line : border,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        semanticLabel: arabic == null ? text : '$text, $arabic',
+        semanticLabel: '$label'
+            '${matched ? ', matched' : wrong ? ', wrong' : ''}',
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 32),
           child: Column(

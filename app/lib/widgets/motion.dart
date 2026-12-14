@@ -160,10 +160,19 @@ class _PressableCardState extends State<PressableCard> {
 
     if (!_interactive) {
       // Locked/disabled surfaces keep the same geometry but flatten to the
-      // canonical 0.4 opacity floor and never sink on press.
+      // canonical 0.4 opacity floor and never sink on press. They stay in the
+      // semantics tree so graded tiles still read out.
       return Opacity(
         opacity: widget.enabled ? 1 : RitualShape.lockedOpacity,
-        child: card,
+        child: Semantics(
+          container: true,
+          button: true,
+          enabled: widget.enabled,
+          selected: widget.selected,
+          label: widget.semanticLabel,
+          excludeSemantics: widget.semanticLabel != null,
+          child: card,
+        ),
       );
     }
 
