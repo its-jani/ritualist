@@ -196,6 +196,21 @@ void main() {
     expect(find.text('Day streak'), findsOneWidget);
     expect(find.text('Daily goal'), findsOneWidget);
 
+    // The results screen merges each stat into one readable announcement.
+    expect(
+      tester.getSemantics(find.text('Lesson complete!')),
+      containsSemantics(isHeader: true),
+    );
+    expect(find.bySemanticsLabel(RegExp(r'^XP earned, \+\d+$')),
+        findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Accuracy, \d+ percent$')),
+        findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Best combo, \d+$')),
+        findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Day streak, \d+ days?$')),
+        findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Daily goal')), findsOneWidget);
+
     // Unmount: disposes the app state and its debounced save timer.
     await tester.pumpWidget(const SizedBox.shrink());
   });

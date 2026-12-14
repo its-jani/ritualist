@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Feedback;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ritualist/theme.dart';
+import 'package:ritualist/widgets/celebrate.dart';
 import 'package:ritualist/widgets/exercise_mcq.dart';
 import 'package:ritualist/widgets/feedback_panel.dart';
 import 'package:ritualist/widgets/motion.dart';
@@ -235,5 +236,26 @@ void main() {
 
     expect(find.bySemanticsLabel('Right, correct'), findsOneWidget);
     expect(find.bySemanticsLabel('Wrong'), findsOneWidget);
+  });
+
+  testWidgets('reduced motion lands counters instantly and drops the burst',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: <Widget>[
+              BouncyCounter(value: 40, prefix: '+'),
+              CelebrationBurst(),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('+40'), findsOneWidget);
+    expect(tester.getSize(find.byType(CelebrationBurst)), Size.zero);
   });
 }

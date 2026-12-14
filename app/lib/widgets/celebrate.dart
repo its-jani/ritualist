@@ -36,10 +36,26 @@ class CelebrationBurst extends StatefulWidget {
 
 class _CelebrationBurstState extends State<CelebrationBurst>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: RitualMotion.celebrate,
-  )..forward();
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    // Create the ticker up front: reduced-motion builds skip the animation,
+    // so a lazy initializer would otherwise run inside dispose().
+    _controller = AnimationController(
+      vsync: this,
+      duration: RitualMotion.celebrate,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!prefersReducedMotion(context) && _controller.value == 0) {
+      _controller.forward();
+    }
+  }
 
   @override
   void dispose() {

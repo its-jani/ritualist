@@ -95,10 +95,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
                             ],
                           ),
                           const SizedBox(height: 18),
-                          Text(
-                            title,
-                            style: AppText.display,
-                            textAlign: TextAlign.center,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: AppText.display,
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -153,6 +156,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                       prefix: '+',
                                       style: AppText.title,
                                     ),
+                                    semanticValue: '+${r.xpEarned}',
                                     label: 'XP earned',
                                   ),
                                 ),
@@ -166,6 +170,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                       suffix: '%',
                                       style: AppText.title,
                                     ),
+                                    semanticValue:
+                                        '${(r.accuracy * 100).round()} percent',
                                     label: 'Accuracy',
                                   ),
                                 ),
@@ -185,6 +191,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                       value: r.bestCombo,
                                       style: AppText.title,
                                     ),
+                                    semanticValue: '${r.bestCombo}',
                                     label: 'Best combo',
                                   ),
                                 ),
@@ -197,6 +204,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                       _formatDuration(r.duration),
                                       style: AppText.title,
                                     ),
+                                    semanticValue: _formatDuration(r.duration),
                                     label: 'Time',
                                   ),
                                 ),
@@ -323,39 +331,46 @@ class _GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Shell(
-      child: Row(
-        children: <Widget>[
-          DailyGoalRing(
-            progress: progress,
-            size: 52,
-            strokeWidth: 6,
-            reached: reached,
-            child: Icon(
-              reached ? Icons.check_rounded : Icons.bolt_rounded,
-              size: 20,
-              color: reached ? RitualColors.amberLip : RitualColors.jade,
+    return Semantics(
+      container: true,
+      label: reached
+          ? 'Daily goal reached, $xpToday of $goalXp XP'
+          : 'Daily goal, $xpToday of $goalXp XP',
+      excludeSemantics: true,
+      child: _Shell(
+        child: Row(
+          children: <Widget>[
+            DailyGoalRing(
+              progress: progress,
+              size: 52,
+              strokeWidth: 6,
+              reached: reached,
+              child: Icon(
+                reached ? Icons.check_rounded : Icons.bolt_rounded,
+                size: 20,
+                color: reached ? RitualColors.amberLip : RitualColors.jade,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  reached ? 'Goal reached' : 'Daily goal',
-                  style: AppText.caption.copyWith(fontSize: 12),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '$xpToday / $goalXp XP',
-                  style: AppText.title.copyWith(fontSize: 15),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    reached ? 'Goal reached' : 'Daily goal',
+                    style: AppText.caption.copyWith(fontSize: 12),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '$xpToday / $goalXp XP',
+                    style: AppText.title.copyWith(fontSize: 15),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -368,29 +383,34 @@ class _StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Shell(
-      child: Row(
-        children: <Widget>[
-          StreakFlame(streak: streak, size: 26, showBadge: true),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Day streak',
-                  style: AppText.caption.copyWith(fontSize: 12),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '$streak ${streak == 1 ? 'day' : 'days'}',
-                  style: AppText.title.copyWith(fontSize: 15),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+    return Semantics(
+      container: true,
+      label: 'Day streak, $streak ${streak == 1 ? 'day' : 'days'}',
+      excludeSemantics: true,
+      child: _Shell(
+        child: Row(
+          children: <Widget>[
+            StreakFlame(streak: streak, size: 26, showBadge: true),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Day streak',
+                    style: AppText.caption.copyWith(fontSize: 12),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '$streak ${streak == 1 ? 'day' : 'days'}',
+                    style: AppText.title.copyWith(fontSize: 15),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -497,25 +517,32 @@ class _StatCard extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.value,
+    required this.semanticValue,
     required this.label,
   });
 
   final IconData icon;
   final Color iconColor;
   final Widget value;
+  final String semanticValue;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    return _Shell(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(icon, color: iconColor, size: 24),
-          const SizedBox(height: 8),
-          value,
-          Text(label, style: AppText.caption),
-        ],
+    return Semantics(
+      container: true,
+      label: '$label, $semanticValue',
+      excludeSemantics: true,
+      child: _Shell(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(icon, color: iconColor, size: 24),
+            const SizedBox(height: 8),
+            value,
+            Text(label, style: AppText.caption),
+          ],
+        ),
       ),
     );
   }
